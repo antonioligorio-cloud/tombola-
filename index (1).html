@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="description" content="Tombola Didattica (1-99) offline per la scuola secondaria di secondo grado." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tombola 1-99" />
+
+  <!-- Icona richiesta per l'app (file locale opzionale icona.png) -->
+  <link rel="icon" type="image/png" href="icona.png" />
+  <link rel="apple-touch-icon" href="icona.png" />
+
+  <title>Tombola Didattica 1–99</title>
+
+  <style>
+    /* ==========================================================================
+       VARIABILI E DESIGN SYSTEM (Stile pulito, accessibile e adatto a LIM)
+       ========================================================================== */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #dbeafe;
+      --accent: #059669;
+      --accent-soft: #d1fae5;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --border: #cbd5e1;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.12);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ==========================================================================
+       HEADER E NAVIGAZIONE
+       ========================================================================== */
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+      color: #ffffff;
+      padding: 0.9rem 1.25rem;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+    }
+
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text p {
+      font-size: 0.8rem;
+      color: #dbeafe;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.4rem;
+      background: rgba(15, 23, 42, 0.22);
+      padding: 0.28rem;
+      border-radius: var(--radius-md);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ==========================================================================
+       CONTENITORE PRINCIPALE E SEZIONI
+       ========================================================================== */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      padding: 1.25rem;
+    }
+
+    /* ==========================================================================
+       BOTTONI E CONTROLLI
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 1.1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-lg {
+      padding: 0.9rem 1.5rem;
+      font-size: 1.1rem;
+      border-radius: var(--radius-md);
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-success {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #047857;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    /* ==========================================================================
+       MODALITA HOST (LIM / DOCENTE)
+       ========================================================================== */
+    .host-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .draw-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1rem;
+    }
+
+    .draw-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .current-ball {
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #dbeafe 65%, #93c5fd 100%);
+      border: 6px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4.5rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      box-shadow: var(--shadow-lg), inset 0 -6px 12px rgba(29, 78, 216, 0.15);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+    }
+
+    .current-ball.pop {
+      animation: ballPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes ballPop {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .draw-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .stat-box {
+      background: var(--bg-app);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem;
+      border: 1px solid var(--border);
+    }
+
+    .stat-box .num {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .stat-box .lbl {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .controls-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      background: var(--bg-app);
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .control-row select,
+    .control-row input[type="checkbox"] {
+      cursor: pointer;
+    }
+
+    .control-row select {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.4rem;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+
+    .recent-wrapper {
+      width: 100%;
+      text-align: left;
+      margin-top: 0.25rem;
+    }
+
+    .recent-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 0.45rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .recent-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      min-height: 36px;
+    }
+
+    .recent-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #bfdbfe;
+    }
+
+    .recent-pill:first-child {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Tabellone 1-99 */
+    .board-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .board-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 0.4rem;
+    }
+
+    .board-cell {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: clamp(0.85rem, 1.4vw, 1.2rem);
+      border-radius: var(--radius-sm);
+      background: var(--bg-app);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .board-cell.drawn {
+      background: var(--primary-soft);
+      color: #1e3a8a;
+      border-color: #93c5fd;
+    }
+
+    .board-cell.latest {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: #1e3a8a;
+      transform: scale(1.06);
+      box-shadow: 0 4px 10px rgba(29, 78, 216, 0.35);
+      z-index: 2;
+    }
+
+    /* ==========================================================================
+       MODALITA GIOCATORE (CARTELLE STUDENTI)
+       ========================================================================== */
+    .player-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .player-toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .input-text {
+      padding: 0.6rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text-main);
+    }
+
+    .input-text:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+    }
+
+    .player-banner {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      font-weight: 600;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .tombola-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tombola-card-header {
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .tombola-card-title {
+      font-weight: 700;
+      color: #1e3a8a;
+      font-size: 0.95rem;
+    }
+
+    .card-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .card-badge.win {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .tombola-cells {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.45rem;
+      padding: 0.85rem;
+    }
+
+    .player-cell {
+      aspect-ratio: 1 / 1;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .player-cell:hover {
+      border-color: var(--primary);
+      background: #f8fafc;
+    }
+
+    .player-cell.marked {
+      background: var(--accent);
+      border-color: #047857;
+      color: #ffffff;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .player-cell.in-host-draw:not(.marked) {
+      border-color: var(--warning);
+      background: #fffbeb;
+    }
+
+    /* ==========================================================================
+       MODALITA INFO / ISTRUZIONI
+       ========================================================================== */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .info-box {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+    }
+
+    .info-box h3 {
+      font-size: 1rem;
+      color: #1e3a8a;
+      margin-bottom: 0.4rem;
+    }
+
+    .info-box p, .info-box li {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .info-box ul {
+      padding-left: 1.2rem;
+      margin-top: 0.35rem;
+    }
+
+    /* ==========================================================================
+       NOTIFICHE (TOAST) E MODAL
+       ========================================================================== */
+    #toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-width: 90vw;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0.75rem 1.1rem;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.9rem;
+      font-weight: 600;
+      animation: slideUp 0.25s ease;
+    }
+
+    .toast.success { background: var(--accent); }
+    .toast.warning { background: var(--warning); }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 90;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 420px;
+      width: 100%;
+      padding: 1.4rem;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-box h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-box p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 1.1rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .host-layout {
+        grid-template-columns: 1fr;
+      }
+      .current-ball {
+        width: 132px;
+        height: 132px;
+        font-size: 3.7rem;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .board-grid {
+        grid-template-columns: repeat(9, 1fr);
+        gap: 0.28rem;
+      }
+      .tombola-cells {
+        gap: 0.3rem;
+        padding: 0.6rem;
+      }
+      .header-inner {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INTESTAZIONE -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" id="brand-icon">
+          <img src="icona.png" alt="Logo" onerror="this.style.display='none'; this.parentElement.textContent='99';" />
+        </div>
+        <div class="brand-text">
+          <h1>Tombola Didattica 1–99</h1>
+          <p>Attività interattiva per la classe • Funziona offline</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Modalità di gioco">
+        <button class="tab-btn active" data-tab="host" role="tab" aria-selected="true">Host / LIM</button>
+        <button class="tab-btn" data-tab="player" role="tab" aria-selected="false">Cartelle Giocatore</button>
+        <button class="tab-btn" data-tab="info" role="tab" aria-selected="false">Guida</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main>
+
+    <!-- 1. SEZIONE HOST (DOCENTE / LIM) -->
+    <section id="view-host" class="view-section active" aria-label="Pannello Host">
+      <div class="host-layout">
+        <!-- Colonna sinistra: Estrazione -->
+        <div class="card draw-panel">
+          <div class="draw-label">Numero Estratto</div>
+          <div class="current-ball" id="current-number" aria-live="polite">--</div>
+
+          <div class="draw-stats">
+            <div class="stat-box">
+              <div class="num" id="stat-drawn">0</div>
+              <div class="lbl">Estratti</div>
+            </div>
+            <div class="stat-box">
+              <div class="num" id="stat-remaining">99</div>
+              <div class="lbl">Rimasti</div>
+            </div>
+          </div>
+
+          <div class="controls-stack">
+            <button class="btn btn-primary btn-lg" id="btn-draw">Estrai Numero</button>
+            <button class="btn btn-secondary" id="btn-auto-toggle">Avvia Estrazione Automatica</button>
+
+            <div class="control-row">
+              <label for="auto-interval">Intervallo automatico</label>
+              <select id="auto-interval">
+                <option value="3">3 secondi</option>
+                <option value="5" selected>5 secondi</option>
+                <option value="8">8 secondi</option>
+                <option value="12">12 secondi</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <label for="voice-toggle">Annuncio vocale numero</label>
+              <input type="checkbox" id="voice-toggle" checked />
+            </div>
+
+            <button class="btn btn-danger" id="btn-reset-host">Nuova Partita</button>
+          </div>
+
+          <div class="recent-wrapper">
+            <div class="recent-title">Ultimi numeri usciti</div>
+            <div class="recent-list" id="recent-list">
+              <span style="font-size: 0.85rem; color: var(--text-muted);">Nessun numero ancora estratto.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colonna destra: Tabellone 1-99 -->
+        <div class="card">
+          <div class="board-header">
+            <h2>Tabellone Ufficiale (1–99)</h2>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Scorciatoia tastiera: <strong>Spazio</strong> per estrarre</span>
+          </div>
+          <div class="board-grid" id="board-grid" aria-label="Tabellone dei numeri da 1 a 99"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SEZIONE GIOCATORE (STUDENTI) -->
+    <section id="view-player" class="view-section" aria-label="Cartelle Giocatore">
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <div class="player-toolbar">
+          <div class="player-toolbar-left">
+            <input type="text" id="player-name-input" class="input-text" placeholder="Nome studente o squadra" maxlength="24" />
+            <button class="btn btn-primary" id="btn-add-card">+ Aggiungi Cartella</button>
+            <button class="btn btn-secondary" id="btn-regenerate-card">Cambia Numeri</button>
+            <button class="btn btn-secondary" id="btn-clear-marks">Azzera Segni</button>
+            <button class="btn btn-danger" id="btn-reset-cards">Elimina Cartelle</button>
+          </div>
+          <div class="control-row" style="margin: 0;">
+            <label for="hint-toggle">Evidenzia estratti Host</label>
+            <input type="checkbox" id="hint-toggle" />
+          </div>
+        </div>
+
+        <div class="player-banner" id="player-banner">
+          <span>Ultimo numero estratto dall'Host: <strong id="player-last-drawn">--</strong></span>
+          <span style="font-size: 0.85rem; font-weight: 500;">Clicca o tocca i numeri sulla cartella per segnarli</span>
+        </div>
+
+        <div class="cards-grid" id="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. SEZIONE GUIDA E PWA -->
+    <section id="view-info" class="view-section" aria-label="Guida all'uso">
+      <div class="card">
+        <h2 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Guida rapida per la classe</h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">
+          Questa web app consente di organizzare una tombola numerica da <strong>1 a 99</strong> direttamente su LIM, PC o tablet, anche in assenza di connessione Internet.
+        </p>
+
+        <div class="info-grid">
+          <div class="info-box">
+            <h3>1. Ruolo dell'Host (Docente)</h3>
+            <ul>
+              <li>Proietta la scheda <strong>Host / LIM</strong> alla lavagna.</li>
+              <li>Premi <strong>Estrai Numero</strong> (o la barra spaziatrice) quando la classe è pronta per il numero successivo.</li>
+              <li>In alternativa, usa l'<strong>estrazione automatica</strong> scegliendo l'intervallo in secondi.</li>
+            </ul>
+          </div>
+
+          <div class="info-box">
+            <h3>2. Ruolo dei Giocatori (Studenti)</h3>
+            <ul>
+              <li>Ogni persona che apre il link dell'app dal proprio dispositivo riceve <strong>automaticamente una cartella unica</strong> con numeri diversi e un codice identificativo.</li>
+              <li>È comunque possibile creare cartelle aggiuntive o rigenerare i numeri con <strong>Cambia Numeri</strong>.</li>
+              <li>L'app rileva automaticamente i traguardi: <strong>Ambo, Terno, Quaterna, Cinquina</strong> e <strong>Tombola</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="info-box">
+            <h3>3. Installazione come App (PWA)</h3>
+            <ul>
+              <li>Su Chrome, Edge o Android puoi installare l'app tramite il pulsante nel menu del browser.</li>
+              <li>Tutti i progressi della partita vengono salvati localmente nel browser.</li>
+            </ul>
+            <button class="btn btn-success" id="btn-install-pwa" style="margin-top: 0.75rem; display: none;">Installa App</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DI CONFERMA PERSONALIZZATO (No confirm/alert nativi) -->
+  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h3 id="modal-title">Conferma azione</h3>
+      <p id="modal-message">Sei sicuro di voler procedere?</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modal-cancel">Annulla</button>
+        <button class="btn btn-danger" id="modal-confirm">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENITORE NOTIFICHE -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         STATO APPLICAZIONE E PERSISTENZA (localStorage)
+         ======================================================================== */
+      const STORAGE_KEY = 'tombola_didattica_99_v1';
+      const MAX_NUM = 99;
+
+      const defaultState = {
+        drawn: [],           // Numeri estratti in ordine cronologico
+        pool: [],            // Numeri rimanenti da estrarre
+        cards: [],           // Cartelle giocatore: { id, owner, rows: [[5 numeri], ...], marked: [numeri] }
+        autoInterval: 5,
+        voiceEnabled: true,
+        hintEnabled: false
+      };
+
+      let state = loadState();
+      let autoTimer = null;
+      let confirmCallback = null;
+      let deferredInstallPrompt = null;
+
+      function createFreshPool() {
+        const arr = [];
+        for (let i = 1; i <= MAX_NUM; i++) arr.push(i);
+        return arr;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return { ...defaultState, pool: createFreshPool() };
+          }
+          const parsed = JSON.parse(raw);
+          return {
+            drawn: Array.isArray(parsed.drawn) ? parsed.drawn : [],
+            pool: Array.isArray(parsed.pool) ? parsed.pool : createFreshPool(),
+            cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+            autoInterval: typeof parsed.autoInterval === 'number' ? parsed.autoInterval : 5,
+            voiceEnabled: typeof parsed.voiceEnabled === 'boolean' ? parsed.voiceEnabled : true,
+            hintEnabled: typeof parsed.hintEnabled === 'boolean' ? parsed.hintEnabled : false
+          };
+        } catch (err) {
+          return { ...defaultState, pool: createFreshPool() };
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignora eventuali errori di quota
+        }
+      }
+
+      /* ========================================================================
+         ELEMENTI DOM
+         ======================================================================== */
+      const els = {
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        sections: {
+          host: document.getElementById('view-host'),
+          player: document.getElementById('view-player'),
+          info: document.getElementById('view-info')
+        },
+        currentNumber: document.getElementById('current-number'),
+        statDrawn: document.getElementById('stat-drawn'),
+        statRemaining: document.getElementById('stat-remaining'),
+        btnDraw: document.getElementById('btn-draw'),
+        btnAutoToggle: document.getElementById('btn-auto-toggle'),
+        autoInterval: document.getElementById('auto-interval'),
+        voiceToggle: document.getElementById('voice-toggle'),
+        btnResetHost: document.getElementById('btn-reset-host'),
+        recentList: document.getElementById('recent-list'),
+        boardGrid: document.getElementById('board-grid'),
+        playerNameInput: document.getElementById('player-name-input'),
+        btnAddCard: document.getElementById('btn-add-card'),
+        btnRegenerateCard: document.getElementById('btn-regenerate-card'),
+        btnClearMarks: document.getElementById('btn-clear-marks'),
+        btnResetCards: document.getElementById('btn-reset-cards'),
+        hintToggle: document.getElementById('hint-toggle'),
+        playerLastDrawn: document.getElementById('player-last-drawn'),
+        cardsGrid: document.getElementById('cards-grid'),
+        toastContainer: document.getElementById('toast-container'),
+        confirmModal: document.getElementById('confirm-modal'),
+        modalTitle: document.getElementById('modal-title'),
+        modalMessage: document.getElementById('modal-message'),
+        modalCancel: document.getElementById('modal-cancel'),
+        modalConfirm: document.getElementById('modal-confirm'),
+        btnInstallPwa: document.getElementById('btn-install-pwa')
+      };
+
+      /* ========================================================================
+         NOTIFICHE E MODAL DI CONFERMA
+         ======================================================================== */
+      function showToast(message, type = 'default') {
+        const toast = document.createElement('div');
+        toast.className = 'toast' + (type !== 'default' ? ' ' + type : '');
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.3s ease';
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        els.modalTitle.textContent = title;
+        els.modalMessage.textContent = message;
+        confirmCallback = onConfirm;
+        els.confirmModal.classList.add('open');
+      }
+
+      function closeConfirm() {
+        els.confirmModal.classList.remove('open');
+        confirmCallback = null;
+      }
+
+      els.modalCancel.addEventListener('click', closeConfirm);
+      els.modalConfirm.addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirm();
+      });
+
+      /* ========================================================================
+         SINTESI VOCALE (OFFLINE, Web Speech API)
+         ======================================================================== */
+      function speakNumber(num) {
+        if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(String(num));
+          utterance.lang = 'it-IT';
+          utterance.rate = 0.95;
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          // Nessuna azione se non supportato
+        }
+      }
+
+      /* ========================================================================
+         LOGICA HOST: TABELLONE ED ESTRAZIONE
+         ======================================================================== */
+      function renderBoard() {
+        const drawnSet = new Set(state.drawn);
+        const latest = state.drawn.length > 0 ? state.drawn[state.drawn.length - 1] : null;
+
+        els.boardGrid.innerHTML = '';
+        for (let i = 1; i <= MAX_NUM; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'board-cell';
+          cell.textContent = i;
+          if (drawnSet.has(i)) {
+            cell.classList.add('drawn');
+          }
+          if (i === latest) {
+            cell.classList.add('latest');
+          }
+          els.boardGrid.appendChild(cell);
+        }
+
+        els.currentNumber.textContent = latest !== null ? latest : '--';
+        els.playerLastDrawn.textContent = latest !== null ? latest : '--';
+        els.statDrawn.textContent = state.drawn.length;
+        els.statRemaining.textContent = state.pool.length;
+        els.btnDraw.disabled = state.pool.length === 0;
+
+        // Cronologia ultimi 12 numeri
+        els.recentList.innerHTML = '';
+        if (state.drawn.length === 0) {
+          const span = document.createElement('span');
+          span.style.cssText = 'font-size: 0.85rem; color: var(--text-muted);';
+          span.textContent = 'Nessun numero ancora estratto.';
+          els.recentList.appendChild(span);
+        } else {
+          const recent = state.drawn.slice(-12).reverse();
+          recent.forEach((n) => {
+            const pill = document.createElement('span');
+            pill.className = 'recent-pill';
+            pill.textContent = n;
+            els.recentList.appendChild(pill);
+          });
+        }
+      }
+
+      function drawNextNumber() {
+        if (state.pool.length === 0) {
+          stopAutoDraw();
+          showToast('Tutti i 99 numeri sono stati estratti!', 'warning');
+          return;
+        }
+
+        const randomIndex = Math.floor(Math.random() * state.pool.length);
+        const picked = state.pool.splice(randomIndex, 1)[0];
+        state.drawn.push(picked);
+        saveState();
+
+        renderBoard();
+        if (state.hintEnabled) renderCards();
+
+        // Animazione pallina
+        els.currentNumber.classList.remove('pop');
+        void els.currentNumber.offsetWidth;
+        els.currentNumber.classList.add('pop');
+
+        speakNumber(picked);
+      }
+
+      function startAutoDraw() {
+        if (state.pool.length === 0) return;
+        stopAutoDraw();
+        const ms = Math.max(2, Number(els.autoInterval.value)) * 1000;
+        els.btnAutoToggle.textContent = 'Pausa Estrazione Automatica';
+        els.btnAutoToggle.classList.remove('btn-secondary');
+        els.btnAutoToggle.classList.add('btn-success');
+
+        drawNextNumber();
+        autoTimer = setInterval(drawNextNumber, ms);
+      }
+
+      function stopAutoDraw() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+        els.btnAutoToggle.textContent = 'Avvia Estrazione Automatica';
+        els.btnAutoToggle.classList.add('btn-secondary');
+        els.btnAutoToggle.classList.remove('btn-success');
+      }
+
+      function resetHostGame() {
+        stopAutoDraw();
+        state.drawn = [];
+        state.pool = createFreshPool();
+        saveState();
+        renderBoard();
+        renderCards();
+        showToast('Nuova partita iniziata. Tabellone azzerato.', 'success');
+      }
+
+      /* ========================================================================
+         LOGICA GIOCATORE: CARTELLE (3x5 = 15 numeri unici 1-99)
+         ======================================================================== */
+      function getRandomInt(max) {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint32Array(1);
+          window.crypto.getRandomValues(arr);
+          return arr[0] % max;
+        }
+        return Math.floor(Math.random() * max);
+      }
+
+      function generateCardCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) {
+          code += chars[getRandomInt(chars.length)];
+        }
+        return code;
+      }
+
+      function generateCard(ownerName) {
+        const numbers = [];
+        const used = new Set();
+        while (numbers.length < 15) {
+          const n = getRandomInt(MAX_NUM) + 1;
+          if (!used.has(n)) {
+            used.add(n);
+            numbers.push(n);
+          }
+        }
+        numbers.sort((a, b) => a - b);
+
+        // Suddivide in 3 righe da 5 numeri
+        const rows = [
+          numbers.slice(0, 5),
+          numbers.slice(5, 10),
+          numbers.slice(10, 15)
+        ];
+
+        const code = generateCardCode();
+        const label = ownerName.trim() || `Cartella ${code}`;
+        return {
+          id: 'card_' + Date.now() + '_' + getRandomInt(100000),
+          code,
+          owner: label,
+          rows,
+          marked: []
+        };
+      }
+
+      function evaluateCardPrize(card) {
+        const markedSet = new Set(card.marked);
+        if (markedSet.size === 15) return 'TOMBOLA!';
+
+        let maxInRow = 0;
+        card.rows.forEach((row) => {
+          const count = row.filter((n) => markedSet.has(n)).length;
+          if (count > maxInRow) maxInRow = count;
+        });
+
+        if (maxInRow === 5) return 'Cinquina';
+        if (maxInRow === 4) return 'Quaterna';
+        if (maxInRow === 3) return 'Terno';
+        if (maxInRow === 2) return 'Ambo';
+        return `${markedSet.size}/15`;
+      }
+
+      function renderCards() {
+        els.cardsGrid.innerHTML = '';
+        if (state.cards.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'color: var(--text-muted); padding: 1.5rem 0; font-size: 0.95rem;';
+          empty.textContent = 'Nessuna cartella presente. Premi "+ Aggiungi Cartella" per generarne una.';
+          els.cardsGrid.appendChild(empty);
+          return;
+        }
+
+        const hostDrawnSet = new Set(state.drawn);
+
+        state.cards.forEach((card) => {
+          const markedSet = new Set(card.marked);
+          const prize = evaluateCardPrize(card);
+
+          const cardEl = document.createElement('div');
+          cardEl.className = 'tombola-card';
+
+          const header = document.createElement('div');
+          header.className = 'tombola-card-header';
+
+          const title = document.createElement('div');
+          title.className = 'tombola-card-title';
+          title.textContent = card.code ? `${card.owner} • #${card.code}` : card.owner;
+
+          const badge = document.createElement('span');
+          badge.className = 'card-badge' + (['Ambo', 'Terno', 'Quaterna', 'Cinquina', 'TOMBOLA!'].includes(prize) ? ' win' : '');
+          badge.textContent = prize;
+
+          header.appendChild(title);
+          header.appendChild(badge);
+          cardEl.appendChild(header);
+
+          const grid = document.createElement('div');
+          grid.className = 'tombola-cells';
+
+          card.rows.forEach((row) => {
+            row.forEach((num) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'player-cell';
+              btn.textContent = num;
+
+              if (markedSet.has(num)) btn.classList.add('marked');
+              if (state.hintEnabled && hostDrawnSet.has(num)) {
+                btn.classList.add('in-host-draw');
+              }
+
+              btn.addEventListener('click', () => {
+                toggleCardNumber(card.id, num);
+              });
+
+              grid.appendChild(btn);
+            });
+          });
+
+          cardEl.appendChild(grid);
+          els.cardsGrid.appendChild(cardEl);
+        });
+      }
+
+      function toggleCardNumber(cardId, num) {
+        const card = state.cards.find((c) => c.id === cardId);
+        if (!card) return;
+
+        const prevPrize = evaluateCardPrize(card);
+        const idx = card.marked.indexOf(num);
+        if (idx === -1) {
+          card.marked.push(num);
+        } else {
+          card.marked.splice(idx, 1);
+        }
+
+        const newPrize = evaluateCardPrize(card);
+        saveState();
+        renderCards();
+
+        if (newPrize !== prevPrize && ['Ambo', 'Terno', 'Quaterna', 'Cinquina', 'TOMBOLA!'].includes(newPrize)) {
+          showToast(`${card.owner}: ${newPrize}!`, 'success');
+        }
+      }
+
+      /* ========================================================================
+         NAVIGAZIONE E EVENTI UI
+         ======================================================================== */
+      els.tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          els.tabBtns.forEach((b) => {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          Object.keys(els.sections).forEach((key) => {
+            els.sections[key].classList.toggle('active', key === target);
+          });
+          if (target === 'player') renderCards();
+        });
+      });
+
+      els.btnDraw.addEventListener('click', drawNextNumber);
+
+      els.btnAutoToggle.addEventListener('click', () => {
+        if (autoTimer) {
+          stopAutoDraw();
+        } else {
+          startAutoDraw();
+        }
+      });
+
+      els.autoInterval.value = String(state.autoInterval);
+      els.autoInterval.addEventListener('change', () => {
+        state.autoInterval = Number(els.autoInterval.value);
+        saveState();
+        if (autoTimer) startAutoDraw();
+      });
+
+      els.voiceToggle.checked = state.voiceEnabled;
+      els.voiceToggle.addEventListener('change', () => {
+        state.voiceEnabled = els.voiceToggle.checked;
+        saveState();
+      });
+
+      els.hintToggle.checked = state.hintEnabled;
+      els.hintToggle.addEventListener('change', () => {
+        state.hintEnabled = els.hintToggle.checked;
+        saveState();
+        renderCards();
+      });
+
+      els.btnResetHost.addEventListener('click', () => {
+        openConfirm(
+          'Nuova partita',
+          'Vuoi azzerare il tabellone e ricominciare l’estrazione da capo?',
+          resetHostGame
+        );
+      });
+
+      els.btnAddCard.addEventListener('click', () => {
+        const card = generateCard(els.playerNameInput.value);
+        state.cards.push(card);
+        els.playerNameInput.value = '';
+        saveState();
+        renderCards();
+        showToast(`Creata cartella per "${card.owner}".`);
+      });
+
+      els.btnRegenerateCard.addEventListener('click', () => {
+        openConfirm(
+          'Cambia numeri',
+          'Vuoi sostituire la cartella attuale con una nuova cartella casuale diversa?',
+          () => {
+            const owner = els.playerNameInput.value.trim();
+            state.cards = [generateCard(owner)];
+            els.playerNameInput.value = '';
+            saveState();
+            renderCards();
+            showToast('Nuova cartella unica generata!', 'success');
+          }
+        );
+      });
+
+      els.btnClearMarks.addEventListener('click', () => {
+        if (state.cards.length === 0) return;
+        openConfirm(
+          'Azzera segni',
+          'Vuoi rimuovere tutti i segni dalle cartelle mantenendo gli stessi numeri?',
+          () => {
+            state.cards.forEach((c) => { c.marked = []; });
+            saveState();
+            renderCards();
+            showToast('Segni azzerati.');
+          }
+        );
+      });
+
+      els.btnResetCards.addEventListener('click', () => {
+        if (state.cards.length === 0) return;
+        openConfirm(
+          'Elimina cartelle',
+          'Vuoi eliminare tutte le cartelle salvate?',
+          () => {
+            state.cards = [];
+            saveState();
+            renderCards();
+            showToast('Cartelle eliminate.');
+          }
+        );
+      });
+
+      // Scorciatoia barra spaziatrice per l'Host
+      document.addEventListener('keydown', (e) => {
+        if (
+          e.code === 'Space' &&
+          els.sections.host.classList.contains('active') &&
+          document.activeElement.tagName !== 'INPUT' &&
+          document.activeElement.tagName !== 'BUTTON' &&
+          !els.confirmModal.classList.contains('open')
+        ) {
+          e.preventDefault();
+          drawNextNumber();
+        }
+      });
+
+      /* ========================================================================
+         SETUP PROGRESSIVE WEB APP (Manifest + Service Worker inline)
+         ======================================================================== */
+      function setupPWA() {
+        const manifest = {
+          name: 'Tombola Didattica 1–99',
+          short_name: 'Tombola 1-99',
+          description: 'Tombola didattica offline per la scuola secondaria di secondo grado.',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#f1f5f9',
+          theme_color: '#1e3a8a',
+          icons: [
+            {
+              src: 'icona.png',
+              sizes: '192x192',
+              type: 'image/png'
+            },
+            {
+              src: 'icona.png',
+              sizes: '512x512',
+              type: 'image/png'
+            }
+          ]
+        };
+
+        try {
+          const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = manifestUrl;
+          document.head.appendChild(link);
+        } catch (err) {
+          // Ignora in ambienti ristretti
+        }
+
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(
+                fetch(e.request).catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          try {
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          } catch (err) {
+            // Ignora errori di registrazione
+          }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          els.btnInstallPwa.style.display = 'inline-flex';
+        });
+
+        els.btnInstallPwa.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          els.btnInstallPwa.style.display = 'none';
+        });
+      }
+
+      /* ========================================================================
+         INIZIALIZZAZIONE
+         ======================================================================== */
+      if (state.cards.length === 0) {
+        state.cards.push(generateCard(''));
+        saveState();
+      }
+      renderBoard();
+      renderCards();
+      setupPWA();
+    })();
+  </script>
+</body>
+</html>
